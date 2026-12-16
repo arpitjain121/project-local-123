@@ -45,7 +45,7 @@ td.n,th.n{text-align:right}
 .wrap{overflow-x:auto;border:1px solid var(--ln);border-radius:8px}
 .wrap table{border:0}
 .empty{padding:28px;text-align:center;color:var(--mut);background:var(--sf);border:1px dashed var(--ln);border-radius:8px}
-.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.grid4{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .item{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:12px;margin-bottom:8px}
 .item b{display:block;margin-bottom:8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -56,16 +56,23 @@ td.n,th.n{text-align:right}
 .brow{display:grid;grid-template-columns:110px 1fr 1fr 130px auto;gap:8px;align-items:center;background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:10px 14px;margin-bottom:8px}
 .brow .amt{text-align:right;font-weight:700}
 .acts{display:flex;gap:6px}
+.isec{margin-bottom:12px}
+.isec summary{grid-template-columns:1.2fr 1fr 1fr 1fr 1fr}
+.iscroll{max-height:320px;overflow:auto}
+.iscroll tr:first-child th{position:sticky;top:0;background:var(--sf);z-index:1}
 .srow{grid-template-columns:28px 110px 1fr 1fr 130px;cursor:pointer}
 .srow input{width:18px;height:18px;padding:0;accent-color:var(--ac)}
 .blines{border:1px solid var(--ln);border-top:0;border-radius:0 0 8px 8px;margin:-8px 0 8px;padding:6px 14px;background:var(--sf)}
-.bl{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:8px;align-items:center;padding:4px 0}
+.bl{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr auto;gap:8px;align-items:center;padding:4px 0}
 .bl .n{text-align:right}
 .bl input{padding:5px 8px}
+.bl select{padding:5px 8px;width:auto;max-width:100%}
+.bl .qw{display:block}
+.bl small{display:block;color:var(--mut)}
 .bdet{border:1px solid var(--ln);border-top:0;border-radius:0 0 8px 8px;margin:-8px 0 8px;padding:12px 14px;background:var(--sf)}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
 .modal{background:var(--sf);border-radius:10px;padding:18px;max-width:640px;width:100%;max-height:85vh;overflow:auto}
-@media (max-width:640px){.line{grid-template-columns:1fr 1fr}.line output{text-align:left}.grid4{grid-template-columns:1fr 1fr}summary{grid-template-columns:1fr 1fr}.brow,.bl{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.line{grid-template-columns:1fr 1fr}.line output{text-align:left}.grid4{grid-template-columns:1fr 1fr}summary{grid-template-columns:1fr 1fr}.brow,.bl,.isec summary{grid-template-columns:1fr 1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head>
 <body><main>
@@ -86,6 +93,8 @@ const cu=n=>{try{return window.claude&&window.claude.use?window.claude.use(n).ca
 let sel={},openB={},editB=null,editVals=[],db=null,dl=null,setup={clients:[],items:[],details:{}},bills=[],pays=[],tab='bills',armed='';
 let F={mode:'month',val:today().slice(0,7),client:'',q:'',item:'',variety:''};
 const calc=s=>{s=String(s==null?'':s).replace(/^\s*=/,'').replace(/[x×]/gi,'*').replace(/,/g,'');if(!s.trim())return 0;if(!/^[0-9+\-*/().\s]+$/.test(s))return NaN;try{const v=Function('"use strict";return ('+s+')')();return isFinite(v)?Math.round(v*1e6)/1e6:NaN}catch(e){return NaN}};
+const fOf=s=>{s=String(s==null?'':s).trim().replace(/^=\s*/,'');return /^[0-9.]*$/.test(s)?undefined:s};
+const qcText=s=>{const v=calc(s);return fOf(s)===undefined?'':(isNaN(v)?'Check formula':'= '+v)};
 const blank=()=>({item:'',variety:'',bags:'',qty:'',rate:''});
 let draft={date:today(),client:'',no:'',lines:[blank()],editId:null};
 const LS='billbook-v1';
@@ -144,16 +153,16 @@ function vBills(){
   const L=filtered();
   const list=L.length?L.map(b=>{
     const k='b'+b.id;
-    return '<div class="bwrap"><div class="brow"><span>'+fmtDate(b.date)+'</span><span>'+esc(b.client)+'</span><span>'+(b.no?'Bill '+esc(b.no):'No bill number')+'</span><span class="amt">'+money(bTotal(b))+'</span><span class="acts">'+(editB===b.id?'<button class="btn" data-act="isave" data-id="'+b.id+'">Save</button><button class="ghost" data-act="icancel">Cancel</button>':'<button class="ghost" data-act="iedit" data-id="'+b.id+'">Edit</button><button class="ghost danger" data-act="delbill" data-id="'+b.id+'">'+(armed==='b'+b.id?'Confirm delete':'Delete')+'</button>')+'</span></div><div class="blines">'+b.lines.map((l,i)=>'<div class="bl"><span>'+esc(l.item)+', '+esc(l.variety)+'</span>'+(editB===b.id?'<input type="number" min="0" step="any" aria-label="Bags" data-ib="'+i+'" value="'+esc(editVals[i].bags)+'"><input type="number" min="0" step="any" aria-label="Quantity" data-iq="'+i+'" value="'+esc(editVals[i].qty)+'"><input type="number" min="0" step="any" aria-label="Rate" data-ir="'+i+'" value="'+esc(editVals[i].rate)+'">':'<span class="n">Bags '+(l.bags||0)+'</span><span class="n">Qty '+l.qty+'</span><span class="n">Rate '+money(l.rate)+'</span>')+'<span class="n">'+money(l.qty*l.rate)+'</span></div>').join('')+'</div></div>';
+    return '<div class="bwrap"><div class="brow"><span>'+fmtDate(b.date)+'</span><span>'+esc(b.client)+'</span><span>'+(b.no?'Bill '+esc(b.no):'No bill number')+'</span><span class="amt">'+money(bTotal(b))+'</span><span class="acts">'+(editB===b.id?'<button class="btn" data-act="isave" data-id="'+b.id+'">Save</button><button class="ghost" data-act="icancel">Cancel</button>':'<button class="ghost" data-act="iedit" data-id="'+b.id+'">Edit</button><button class="ghost danger" data-act="delbill" data-id="'+b.id+'">'+(armed==='b'+b.id?'Confirm delete':'Delete')+'</button>')+'</span></div><div class="blines">'+b.lines.map((l,i)=>'<div class="bl"><span>'+esc(l.item)+(editB===b.id?' <select data-iv="'+i+'" aria-label="Variety">'+opt([...new Set([l.variety,...((setup.items.find(x=>x.name===l.item)||{varieties:[]}).varieties.filter(Boolean))])],editVals[i].variety,'Variety')+'</select>':', '+esc(l.variety))+'</span>'+(editB===b.id?'<input type="number" min="0" step="any" aria-label="Bags" data-ib="'+i+'" value="'+esc(editVals[i].bags)+'"><span class="qw"><input type="text" inputmode="decimal" aria-label="Quantity or formula" data-iq="'+i+'" value="'+esc(editVals[i].qty)+'"><small class="qc">'+qcText(editVals[i].qty)+'</small></span><input type="number" min="0" step="any" aria-label="Rate" data-ir="'+i+'" value="'+esc(editVals[i].rate)+'">':'<span class="n">Bags '+(l.bags||0)+'</span><span class="n">Qty '+l.qty+'</span><span class="n">Rate '+money(l.rate)+'</span>')+'<span class="n amtc">'+money(l.qty*l.rate)+'</span>'+(editB===b.id?'<button class="ghost danger" data-act="dline" data-id="'+b.id+'" data-i="'+i+'" aria-label="Delete this line">'+(armed==='l'+b.id+'.'+i?(b.lines.length<2?'Delete bill':'Confirm'):'✕')+'</button>':'')+'</div>').join('')+'</div></div>';
   }).join(''):'<div class="empty">No bills for this view. Use “New bill” to add one.</div>';
   return filterBar()+'<div class="total"><span>'+L.length+' bill'+(L.length===1?'':'s')+'</span><span>'+money(L.reduce((s,b)=>s+b.lines.filter(lm).reduce((t,l)=>t+l.qty*l.rate,0),0))+'</span></div>'+list;
 }
 function vNew(){
   if(!setup.clients.length||!setup.items.length)return '<div class="empty">Add at least one client and one item first.<p><button class="btn" data-tab="setup">Go to Setup</button></p></div>';
   const lines=draft.lines.map((l,i)=>{const it=setup.items.find(x=>x.name===l.item);
-    return '<div class="line" data-i="'+i+'"><select data-d="item" aria-label="Item">'+opt(setup.items.map(x=>x.name),l.item,'Item')+'</select><select data-d="variety" aria-label="Variety">'+opt(it?it.varieties.filter(Boolean):[],l.variety,'Variety')+'</select><input data-d="bags" type="number" min="0" step="any" placeholder="Bags" aria-label="Number of bags" value="'+esc(l.bags)+'"><input data-d="qty" type="text" inputmode="decimal" placeholder="Qty or formula" aria-label="Quantity or formula" value="'+esc(l.qty)+'"><input data-d="rate" type="number" min="0" step="any" placeholder="Rate" aria-label="Rate" value="'+esc(l.rate)+'"><output>'+money(calc(l.qty)*l.rate)+'</output><button class="ghost" data-act="rmline" aria-label="Remove line">✕</button></div>'}).join('');
+    return '<div class="line" data-i="'+i+'"><select data-d="item" aria-label="Item">'+opt(setup.items.map(x=>x.name),l.item,'Item')+'</select><select data-d="variety" aria-label="Variety">'+opt(it?it.varieties.filter(Boolean):[],l.variety,'Variety')+'</select><input data-d="bags" type="number" min="0" step="any" placeholder="Bags" aria-label="Number of bags" value="'+esc(l.bags)+'"><input data-d="qty" type="text" inputmode="decimal" placeholder="Qty or formula" aria-label="Quantity or formula" value="'+esc(l.qty)+'"><input data-d="rate" type="number" min="0" step="any" placeholder="Rate (auto ÷100)" aria-label="Rate, divided by 100 automatically" value="'+esc(l.rate)+'"><output>'+money(calc(l.qty)*l.rate/100)+'</output><button class="ghost" data-act="rmline" aria-label="Remove line">✕</button></div>'}).join('');
   return (draft.editId?'<div class="notice">Editing a saved bill. <button class="ghost" data-act="cancel">Cancel edit</button></div>':'')+'<div class="form"><div class="row"><label>Date<input type="date" data-h="date" value="'+esc(draft.date)+'"></label><label>Client<select data-h="client">'+opt(setup.clients,draft.client,'Choose client')+'</select></label><label>Bill number<input data-h="no" placeholder="Auto: '+nextNo()+'" value="'+esc(draft.no)+'"></label></div>'
-   +lines+'<p class="sub" style="margin:0 0 8px">Tip: Qty can be a formula, such as 45*50+25.7. Use + - * / and brackets.</p><button class="ghost" data-act="addline">+ Add line</button><div class="total"><span>Bill total</span><span id="dtotal">'+money(draft.lines.reduce((s,l)=>s+calc(l.qty)*l.rate,0))+'</span></div><button class="btn" data-act="savebill">'+(draft.editId?'Save changes':'Save bill')+'</button></div>';
+   +lines+'<p class="sub" style="margin:0 0 8px">Tip: Qty can be a formula, such as 45*50+25.7. Rate is divided by 100 automatically, so type 13125 to bill at 131.25.</p><button class="ghost" data-act="addline">+ Add line</button><div class="total"><span>Bill total</span><span id="dtotal">'+money(draft.lines.reduce((s,l)=>s+calc(l.qty)*l.rate/100,0))+'</span></div><button class="btn" data-act="savebill">'+(draft.editId?'Save changes':'Save bill')+'</button></div>';
 }
 function vReport(){
   const L=filtered(),R={},C={},CB={};let tq=0,ta=0,tb=0;
@@ -164,7 +173,15 @@ function vReport(){
   const D={};L.forEach(b=>b.lines.filter(lm).forEach(l=>{const k=b.date+'\u0000'+l.item+'\u0000'+l.variety;const r=D[k]=D[k]||{date:b.date,item:l.item,variety:l.variety,qty:0,bags:0,amt:0};r.bags+=l.bags||0;r.qty+=l.qty;r.amt+=l.qty*l.rate}));
   const dr=Object.values(D).sort((a,b)=>a.date.localeCompare(b.date)||a.item.localeCompare(b.item)||a.variety.localeCompare(b.variety));
   const a4=n=>n.toLocaleString('en-IN',{minimumFractionDigits:4,maximumFractionDigits:4});
-  const dayHtml='<h2>Day-wise by variety</h2><div class="wrap"><table><tr><th>Date</th><th>Item</th><th>Variety</th><th class="n">Bags</th><th class="n">Qty</th><th class="n">Avg rate</th><th class="n">Amount</th></tr>'+dr.map(r=>'<tr><td>'+fmtDate(r.date)+'</td><td>'+esc(r.item)+'</td><td>'+esc(r.variety)+'</td><td class="n">'+r.bags+'</td><td class="n">'+r.qty+'</td><td class="n">'+a4(r.qty?r.amt/r.qty:0)+'</td><td class="n">'+money(r.amt)+'</td></tr>').join('')+'<tr><th colspan="3">Total</th><th class="n">'+tb+'</th><th class="n">'+tq+'</th><th class="n">'+a4(tq?ta/tq:0)+'</th><th class="n">'+money(ta)+'</th></tr></table></div>';
+  const q3=n=>(+n||0).toLocaleString('en-IN',{maximumFractionDigits:3});
+  const dayHtml='<h2>Day-wise by variety</h2><div class="wrap"><table><tr><th>Date</th><th>Item</th><th>Variety</th><th class="n">Bags</th><th class="n">Qty</th><th class="n">Avg rate</th><th class="n">Amount</th></tr>'+dr.map(r=>'<tr><td>'+fmtDate(r.date)+'</td><td>'+esc(r.item)+'</td><td>'+esc(r.variety)+'</td><td class="n">'+q3(r.bags)+'</td><td class="n">'+q3(r.qty)+'</td><td class="n">'+a4(r.qty?r.amt/r.qty:0)+'</td><td class="n">'+money(r.amt)+'</td></tr>').join('')+'<tr><th colspan="3">Total</th><th class="n">'+q3(tb)+'</th><th class="n">'+q3(tq)+'</th><th class="n">'+a4(tq?ta/tq:0)+'</th><th class="n">'+money(ta)+'</th></tr></table></div>';
+  const lr=[];L.forEach(b=>b.lines.filter(lm).forEach(l=>lr.push({id:b.id,date:b.date,no:b.no,client:b.client,item:l.item,variety:l.variety,rate:l.rate,bags:l.bags||0,qty:l.qty,amt:l.qty*l.rate})));
+  lr.sort((a,b)=>a.item.localeCompare(b.item)||a.variety.localeCompare(b.variety)||a.date.localeCompare(b.date)||a.id-b.id);
+  const IG={};lr.forEach(r=>{(IG[r.item]=IG[r.item]||[]).push(r)});
+  const sect=Object.entries(IG).map(([it,g])=>{const sb=g.reduce((s,r)=>s+r.bags,0),sq=g.reduce((s,r)=>s+r.qty,0),sa=g.reduce((s,r)=>s+r.amt,0);
+    return '<details class="isec" open><summary><b>'+esc(it)+'</b><span>Bags '+q3(sb)+'</span><span>Qty '+q3(sq)+'</span><span>Avg '+a4(sq?sa/sq:0)+'</span><span class="amt">'+money(sa)+'</span></summary><div class="wrap iscroll"><table><tr><th>Variety</th><th>Date</th><th>Bill</th><th>Client</th><th class="n">Rate</th><th class="n">Bags</th><th class="n">Qty</th><th class="n">Amount</th></tr>'
+    +g.map(r=>'<tr><td>'+esc(r.variety)+'</td><td>'+fmtDate(r.date)+'</td><td>'+esc(r.no||'-')+'</td><td>'+esc(r.client)+'</td><td class="n">'+money(r.rate)+'</td><td class="n">'+q3(r.bags)+'</td><td class="n">'+q3(r.qty)+'</td><td class="n">'+money(r.amt)+'</td></tr>').join('')
+    +'<tr><th colspan="4">Total '+esc(it)+'</th><th class="n">Avg '+a4(sq?sa/sq:0)+'</th><th class="n">'+q3(sb)+'</th><th class="n">'+q3(sq)+'</th><th class="n">'+money(sa)+'</th></tr></table></div></details>'}).join('');
   const cl=Object.entries(C).sort((a,b)=>b[1]-a[1]);
   let cmp='';if(F.mode!=='all'&&F.val){const v=F.val;let pv;
     if(F.mode==='year')pv=String(+v-1);
@@ -172,10 +189,8 @@ function vReport(){
     else{const [y,m,dd]=v.split('-').map(Number),d=new Date(y,m-1,dd-1);pv=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
     const pt=bills.filter(b=>b.date.startsWith(pv)&&(!F.client||b.client===F.client)).reduce((s,b)=>s+b.lines.filter(lm).reduce((t,l)=>t+l.qty*l.rate,0),0);
     cmp='<div class="notice">Previous '+F.mode+' ('+pv+'): '+money(pt)+(pt?'. This period is '+(ta>=pt?'up ':'down ')+Math.abs((ta-pt)/pt*100).toFixed(1)+'%.':'')+'</div>'}
-  return filterBar()+(rows.length?cmp+'<h2>By item and variety</h2><div class="wrap"><table><tr><th>Item</th><th>Variety</th><th class="n">Rate</th><th class="n">Bags</th><th class="n">Qty</th><th class="n">Amount</th></tr>'
-   +body
-   +'<tr><th colspan="2">Total</th><th class="n">Avg '+(tq?ta/tq:0).toLocaleString('en-IN',{minimumFractionDigits:4,maximumFractionDigits:4})+'</th><th class="n">'+tb+'</th><th class="n">'+tq+'</th><th class="n">'+money(ta)+'</th></tr></table></div>'+dayHtml+'<h2>By client</h2><div class="wrap"><table><tr><th>Client</th><th class="n">Bags</th><th class="n">Amount</th></tr>'
-   +cl.map(c=>'<tr><td>'+esc(c[0])+'</td><td class="n">'+(CB[c[0]]||0)+'</td><td class="n">'+money(c[1])+'</td></tr>').join('')+'</table></div>'
+  return filterBar()+(rows.length?cmp+'<h2>By item and variety</h2><div class="total"><span>All items</span><span>Bags '+q3(tb)+'</span><span>Qty '+q3(tq)+'</span><span>Avg '+a4(tq?ta/tq:0)+'</span><span>'+money(ta)+'</span></div>'+sect+dayHtml+'<h2>By client</h2><div class="wrap"><table><tr><th>Client</th><th class="n">Bags</th><th class="n">Amount</th></tr>'
+   +cl.map(c=>'<tr><td>'+esc(c[0])+'</td><td class="n">'+q3(CB[c[0]]||0)+'</td><td class="n">'+money(c[1])+'</td></tr>').join('')+'</table></div>'
    +(dl?'<p><button class="btn" data-act="csv">Download as CSV</button></p>':''):'<div class="empty">Nothing to report for this view.</div>');
 }
 function vSel(){
@@ -203,8 +218,8 @@ function vSetup(){
   return '<h2>Clients ('+setup.clients.length+')</h2><div class="form"><div class="row"><label>New client name<input id="nc"></label><button class="btn" data-act="addclient" style="align-self:flex-end">Add client</button></div><div class="chips">'
    +setup.clients.map((c,i)=>'<span class="chip">'+esc(c)+del('c'+i,'✕')+'</span>').join('')+'</div></div>'
    +'<h2>Items and varieties ('+setup.items.length+')</h2><div class="form"><div class="row"><label>New item name<input id="ni"></label></div><div class="grid4">'
-   +[1,2,3,4].map(n=>'<label>Variety '+n+'<input class="nv"></label>').join('')+'</div><p><button class="btn" data-act="additem">Add item</button></p></div><div style="margin-top:12px">'
-   +setup.items.map((it,i)=>'<div class="item"><b>'+esc(it.name)+'</b><div class="grid4">'+it.varieties.map((v,j)=>'<input data-s="'+i+'.'+j+'" aria-label="Variety '+(j+1)+'" value="'+esc(v)+'">').join('')+'</div><p>'+del('i'+i,'Delete item')+'</p></div>').join('')+'</div><h2>Backup</h2><div class="form"><div class="row">'+(dl?'<button class="btn" data-act="backup">Download backup</button>':'')+'<label>Restore from backup (replaces current data)<input type="file" accept=".json" id="rf"></label></div></div>';
+   +[1,2,3,4,5,6].map(n=>'<label>Variety '+n+'<input class="nv"></label>').join('')+'</div><p><button class="btn" data-act="additem">Add item</button></p></div><div style="margin-top:12px">'
+   +setup.items.map((it,i)=>'<div class="item"><b>'+esc(it.name)+'</b><div class="grid4">'+Array.from({length:Math.max(6,it.varieties.length)},(_,j)=>it.varieties[j]||'').map((v,j)=>'<input data-s="'+i+'.'+j+'" aria-label="Variety '+(j+1)+'" value="'+esc(v)+'">').join('')+'</div><p>'+del('i'+i,'Delete item')+'</p></div>').join('')+'</div><h2>Backup</h2><div class="form"><div class="row">'+(dl?'<button class="btn" data-act="backup">Download backup</button>':'')+'<label>Restore from backup (replaces current data)<input type="file" accept=".json" id="rf"></label></div></div>';
 }
 function render(){
   const fl=()=>[...document.querySelectorAll('#view .form input,#view .form select')];
@@ -217,15 +232,17 @@ function render(){
 
 document.addEventListener('input',e=>{
   const t=e.target,ln=t.closest('.line');
+  if(t.dataset.iv!==undefined){editVals[+t.dataset.iv].variety=t.value;return}
   if(t.dataset.ib!==undefined){editVals[+t.dataset.ib].bags=t.value;return}
-  if(t.dataset.iq!==undefined||t.dataset.ir!==undefined){const q=t.dataset.iq!==undefined,i=+(q?t.dataset.iq:t.dataset.ir);editVals[i][q?'qty':'rate']=t.value;t.closest('.bl').lastElementChild.textContent=money(editVals[i].qty*editVals[i].rate);return}
+  if(t.dataset.iq!==undefined||t.dataset.ir!==undefined){const q=t.dataset.iq!==undefined,i=+(q?t.dataset.iq:t.dataset.ir);editVals[i][q?'qty':'rate']=t.value;const bl=t.closest('.bl');bl.querySelector('.amtc').textContent=money(calc(editVals[i].qty)*editVals[i].rate);const qc=bl.querySelector('.qc');if(qc)qc.textContent=qcText(editVals[i].qty);return}
   if(t.dataset.h){draft[t.dataset.h]=t.value;return}
   if(ln&&t.dataset.d){
     const l=draft.lines[+ln.dataset.i];l[t.dataset.d]=t.value;
     if(t.dataset.d==='item'){l.variety='';render();return}
-    ln.querySelector('output').textContent=money(calc(l.qty)*l.rate);
+    ln.querySelector('output').textContent=money(calc(l.qty)*l.rate/100);
     if(t.dataset.d==='qty'){const v=calc(l.qty);t.title=isNaN(v)?'Check the formula':'= '+v}
-    $('#dtotal').textContent=money(draft.lines.reduce((s,x)=>s+calc(x.qty)*x.rate,0));
+    if(t.dataset.d==='rate')t.title='Billed at '+(Math.round((+l.rate||0)/100*1e6)/1e6)+' per unit';
+    $('#dtotal').textContent=money(draft.lines.reduce((s,x)=>s+calc(x.qty)*x.rate/100,0));
   }
 });
 document.addEventListener('change',e=>{
@@ -234,7 +251,7 @@ document.addEventListener('change',e=>{
   if(t.id==='rf'){if(t.files[0])restore(t.files[0]);return}
   if(t.dataset.cd){const c=t.dataset.c;(setup.details[c]=setup.details[c]||{})[t.dataset.cd]=t.value.trim();saveSetup();return}
   if(t.dataset.f){if(t.dataset.f==='mode')setMode(t.value);else{F[t.dataset.f]=t.value;if(t.dataset.f==='item')F.variety=''}render();return}
-  if(t.dataset.s){const [i,j]=t.dataset.s.split('.').map(Number);setup.items[i].varieties[j]=t.value.trim();saveSetup()}
+  if(t.dataset.s){const [i,j]=t.dataset.s.split('.').map(Number);const vs=setup.items[i].varieties;while(vs.length<6)vs.push('');vs[j]=t.value.trim();saveSetup()}
 });
 document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-tab],[data-act]');if(!t)return;
@@ -244,14 +261,14 @@ document.addEventListener('click',async e=>{
   else if(a==='rmline'){const i=+t.closest('.line').dataset.i;draft.lines.splice(i,1);if(!draft.lines.length)draft.lines=[blank()];render()}
   else if(a==='savebill'){
     if(draft.lines.some(l=>String(l.qty).trim()!==''&&isNaN(calc(l.qty))))return toast('Check the formula in Qty.');
-    const ls=draft.lines.filter(l=>l.item&&l.variety&&calc(l.qty)>0).map(l=>({item:l.item,variety:l.variety,bags:+l.bags||0,qty:calc(l.qty),rate:+l.rate||0}));
+    const ls=draft.lines.filter(l=>l.item&&l.variety&&calc(l.qty)>0).map(l=>({item:l.item,variety:l.variety,bags:+l.bags||0,qty:calc(l.qty),f:fOf(l.qty),rate:Math.round((+l.rate||0)/100*1e6)/1e6}));
     if(!draft.date)return toast('Choose a date.');
     if(!draft.client)return toast('Choose a client.');
     if(!ls.length)return toast('Add a line with item, variety and quantity.');
     const no=draft.no.trim()||nextNo(),ed=draft.editId,ny=draft.date.slice(0,4);
     if(ed){const b=bills.find(x=>x.id===ed),oy=b.date.slice(0,4);Object.assign(b,{date:draft.date,client:draft.client,no,lines:ls});await saveYear(ny);if(oy!==ny)await saveYear(oy);tab='bills'}
     else{bills.push({id:Date.now(),date:draft.date,client:draft.client,no,lines:ls});await saveYear(ny)}
-    draft={date:draft.date,client:ed?'':draft.client,no:'',lines:[blank()],editId:null};render();toast(ed?'Bill updated.':'Bill saved.');
+    draft={date:draft.date,client:ed?'':draft.client,no:'',lines:[blank()],editId:null};render();toast(ed?'Bill updated.':'Bill saved.');if(tab==='new'){const c=document.querySelector('select[data-h="client"]');if(c)c.focus()}
   }
   else if(a==='delbill'){
     const k='b'+t.dataset.id;
@@ -262,11 +279,16 @@ document.addEventListener('click',async e=>{
   else if(a==='editbill'){const b=bills.find(x=>String(x.id)===t.dataset.id);if(b){draft={date:b.date,client:b.client,no:b.no,lines:b.lines.map(l=>({...l})),editId:b.id};tab='new';render();scrollTo(0,0)}}
   else if(a==='selall'){const L=filtered(),on=L.length>0&&L.every(b=>sel[b.id]);L.forEach(b=>{sel[b.id]=!on});render()}
   else if(a==='selclear'){sel={};render()}
-  else if(a==='iedit'){const b=bills.find(x=>String(x.id)===t.dataset.id);if(b){editB=b.id;editVals=b.lines.map(l=>({bags:l.bags||0,qty:l.qty,rate:l.rate}));armed='';render()}}
+  else if(a==='dline'){const b=bills.find(x=>String(x.id)===t.dataset.id),i=+t.dataset.i;if(!b)return;const k='l'+b.id+'.'+i;
+    if(armed!==k){armed=k;render();return}
+    armed='';
+    if(b.lines.length<2){bills=bills.filter(x=>x!==b);editB=null;toast('That was the last line, so the bill was deleted.')}else{b.lines.splice(i,1);editVals.splice(i,1);toast('Line deleted.')}
+    await saveYear(b.date.slice(0,4));render()}
+  else if(a==='iedit'){const b=bills.find(x=>String(x.id)===t.dataset.id);if(b){editB=b.id;editVals=b.lines.map(l=>({variety:l.variety,bags:l.bags||0,qty:l.f||l.qty,rate:l.rate}));armed='';render()}}
   else if(a==='icancel'){editB=null;render()}
   else if(a==='isave'){const b=bills.find(x=>x.id===editB);if(!b)return;
-    if(editVals.some(v=>!(+v.qty>0)||v.rate===''||+v.rate<0))return toast('Enter a quantity above 0 and a rate for every line.');
-    b.lines.forEach((l,i)=>{l.bags=+editVals[i].bags||0;l.qty=+editVals[i].qty;l.rate=+editVals[i].rate});editB=null;await saveYear(b.date.slice(0,4));render();toast('Bill updated.')}
+    if(editVals.some(v=>!v.variety||!(calc(v.qty)>0)||v.rate===''||+v.rate<0))return toast('Every line needs a variety, a quantity above 0 and a rate.');
+    b.lines.forEach((l,i)=>{l.variety=editVals[i].variety;l.bags=+editVals[i].bags||0;l.qty=calc(editVals[i].qty);l.f=fOf(editVals[i].qty);l.rate=+editVals[i].rate});editB=null;await saveYear(b.date.slice(0,4));render();toast('Bill updated.')}
   else if(a==='detail'){openB[t.dataset.id]=!openB[t.dataset.id];armed='';render()}
   else if(a==='closebill'){delete openB[t.dataset.id];armed='';render()}
   else if(a==='cancel'){draft={date:today(),client:'',no:'',lines:[blank()],editId:null};tab='bills';render()}
